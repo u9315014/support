@@ -1,0 +1,2537 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>116年度 彰秀 影像醫學部護理師休假支援需求表</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body {
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #f1f5f9;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* 黃底標記樣式（還原原圖視覺識別） */
+    .yellow-badge {
+      background-color: #fff500;
+      border: 1.5px solid #ca8a04;
+      color: #0f172a;
+    }
+
+    /* 全月月曆模式格線樣式 */
+    .excel-table {
+      border-collapse: collapse;
+      width: 100%;
+      table-layout: fixed;
+      background-color: #ffffff;
+    }
+
+    .excel-table th,
+    .excel-table td {
+      border: 1.5px solid #1e293b;
+      text-align: center;
+      vertical-align: middle;
+    }
+
+    .title-banner {
+      background-color: #d9e8fb;
+    }
+
+    .weekday-header th {
+      background-color: #c0c0c0;
+      padding: 6px 2px;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .date-cell {
+      padding: 3px 1px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      height: 36px;
+      user-select: none;
+      line-height: 1.15;
+    }
+
+    .yellow-date {
+      background-color: #fff500 !important;
+    }
+
+    .slot-cell {
+      height: 60px;
+      padding: 2px;
+      transition: background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .slot-open {
+      background-color: #ffffff;
+      cursor: pointer;
+    }
+
+    .slot-open:active {
+      background-color: #fef08a;
+    }
+
+    .slot-locked {
+      background-color: #f8fafc;
+      cursor: not-allowed;
+    }
+
+    .slot-locked-alt {
+      background-color: #ededed;
+      cursor: not-allowed;
+    }
+
+    /* 班表已填寫文字統一為清晰深炭黑（移除預設藍色字體） */
+    .entry-dark-text {
+      color: #111827;
+    }
+
+    /* 管理模式下所有日期皆可點擊 */
+    .admin-mode .date-cell,
+    .admin-mode .slot-cell {
+      cursor: pointer !important;
+    }
+
+    .admin-mode .slot-cell:hover {
+      box-shadow: inset 0 0 0 2px #f59e0b;
+    }
+
+    /* 隱藏橫向捲軸但保持滑動能力 */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Bottom Sheet 滑出動畫 */
+    .bottom-sheet-backdrop {
+      transition: opacity 0.25s ease;
+    }
+
+    .bottom-sheet-panel {
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .sheet-closed .bottom-sheet-backdrop {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .sheet-closed .bottom-sheet-panel {
+      transform: translateY(100%);
+    }
+
+    .sheet-open .bottom-sheet-backdrop {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .sheet-open .bottom-sheet-panel {
+      transform: translateY(0);
+    }
+
+    /* 列印專用樣式 */
+    @media print {
+      body {
+        background-color: #ffffff !important;
+        padding: 0 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      #listViewSection {
+        display: none !important;
+      }
+      #calendarViewSection {
+        display: block !important;
+      }
+      .print-container {
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .yellow-date {
+        background-color: #fff500 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .title-banner {
+        background-color: #d9e8fb !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .weekday-header th {
+        background-color: #c0c0c0 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased pb-28">
+
+  <!-- ==================== 頂部固定導覽與月份切換列 ==================== -->
+  <header class="no-print sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-xs">
+    <div class="max-w-3xl mx-auto px-3 sm:px-4 pt-2.5 pb-2.5">
+      <!-- 標題與管理模式開關 -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="px-2 py-0.5 text-xs font-extrabold rounded bg-blue-100 text-blue-800">116年度 (2027)</span>
+            <span id="openBadgeCount" class="px-2 py-0.5 text-xs font-bold rounded yellow-badge">本月開放 9 日</span>
+            <button type="button" onclick="manualForceSync()" id="syncStatusBadge" title="點擊立即與雲端同步最新資料"
+              class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-slate-100 text-slate-600 flex items-center gap-1 cursor-pointer hover:opacity-85 transition">
+              <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+              <span>連線同步中...</span>
+            </button>
+          </div>
+          <h1 id="mainHeaderTitle" class="text-base sm:text-lg font-black text-slate-900 mt-1 truncate">
+            116年01月 彰秀 影像醫學部 護理師休假支援需求表
+          </h1>
+        </div>
+
+        <!-- 右上工具群：管理模式按鈕 + 備份/重設 -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="adminToggleBtn" onclick="toggleAdminMode()"
+            class="min-h-[42px] px-3 py-1.5 rounded-xl text-xs font-extrabold border-2 border-slate-300 bg-slate-100 text-slate-700 hover:bg-slate-200 flex items-center gap-1.5 transition cursor-pointer">
+            <i data-lucide="settings-2" class="w-4 h-4"></i>
+            <span id="adminBtnLabel">管理開放日</span>
+          </button>
+
+          <button onclick="openShareLinkModal()"
+            class="min-h-[42px] px-3 py-1.5 rounded-xl text-xs font-extrabold border-2 border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 flex items-center gap-1.5 transition cursor-pointer">
+            <i data-lucide="share-2" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">多人連線網址</span>
+          </button>
+
+          <button onclick="openToolsModal()" aria-label="備份與重設"
+            class="min-w-[42px] min-h-[42px] flex items-center justify-center rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition cursor-pointer">
+            <i data-lucide="more-vertical" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- 1月~12月 橫向滑動月份藥丸列 + 左右切換箭頭 -->
+      <div class="mt-2 flex items-center gap-1">
+        <button onclick="changeMonth(-1)" aria-label="上一個月"
+          class="min-w-[38px] min-h-[38px] flex items-center justify-center rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 shrink-0 transition cursor-pointer">
+          <i data-lucide="chevron-left" class="w-4 h-4"></i>
+        </button>
+
+        <div id="monthPillsContainer" class="flex-1 flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 px-0.5 scroll-smooth">
+          <!-- 由 JS 動態產生 01月 ~ 12月 藥丸按鈕 -->
+        </div>
+
+        <button onclick="changeMonth(1)" aria-label="下一個月"
+          class="min-w-[38px] min-h-[38px] flex items-center justify-center rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 shrink-0 transition cursor-pointer">
+          <i data-lucide="chevron-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- 即時進度統計條 -->
+      <div class="mt-2 bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-1.5 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-700">
+          <span id="statusDot" class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+          <span>開放：<strong id="statOpenCount" class="text-slate-900">9</strong> 日</span>
+          <span class="text-slate-300">|</span>
+          <span>已安排：<strong id="statFilledCount" class="text-blue-600">2</strong> 人</span>
+        </div>
+        <span id="remainingChip" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 shrink-0">
+          尚缺 7 班
+        </span>
+      </div>
+
+      <!-- 主分頁切換（左側：全月月曆總覽 / 右側：手機卡片清單） -->
+      <div class="mt-2 grid grid-cols-2 gap-1.5 bg-slate-200/75 p-1 rounded-xl">
+        <button id="tabCalendarBtn" onclick="switchView('calendar')"
+          class="min-h-[40px] rounded-lg text-sm font-bold flex items-center justify-center gap-1.5 bg-white text-blue-700 shadow-xs transition cursor-pointer">
+          <i data-lucide="calendar-days" class="w-4 h-4"></i>
+          <span>全月月曆總覽</span>
+        </button>
+        <button id="tabListBtn" onclick="switchView('list')"
+          class="min-h-[40px] rounded-lg text-sm font-bold flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-900 transition cursor-pointer">
+          <i data-lucide="list-checks" class="w-4 h-4"></i>
+          <span>手機卡片清單</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 管理模式專屬橫幅與批次工具列 ==================== -->
+  <div id="adminBanner" class="no-print hidden bg-amber-500 text-slate-950 border-b border-amber-600 shadow-sm">
+    <div class="max-w-3xl mx-auto px-3 sm:px-4 py-2.5 space-y-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 text-xs sm:text-sm font-black">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4 shrink-0"></i>
+          <span>管理設定模式已開啟：點擊任意日期可設定「黃底開放支援」與「休假標註」</span>
+        </div>
+        <button onclick="toggleAdminMode()" class="px-2.5 py-1 bg-slate-900 text-white text-xs font-bold rounded-lg shrink-0 cursor-pointer">
+          完成設定
+        </button>
+      </div>
+      <!-- 快速批次工具 -->
+      <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+        <span class="text-xs font-extrabold text-amber-950">本月快設：</span>
+        <button onclick="batchToggleWeekday(3)" class="min-h-[34px] px-2.5 py-1 bg-white/90 hover:bg-white text-slate-900 text-xs font-bold rounded-lg shadow-2xs cursor-pointer">
+          + 設所有週三開放
+        </button>
+        <button onclick="batchToggleWeekday(5)" class="min-h-[34px] px-2.5 py-1 bg-white/90 hover:bg-white text-slate-900 text-xs font-bold rounded-lg shadow-2xs cursor-pointer">
+          + 設所有週五開放
+        </button>
+        <button onclick="clearMonthOpenDays()" class="min-h-[34px] px-2.5 py-1 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-lg shadow-2xs cursor-pointer">
+          清除本月開放日
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 主內容區域 ==================== -->
+  <main class="max-w-3xl mx-auto px-2.5 sm:px-4 pt-3 print-container">
+
+    <!-- 模式一：全月月曆總覽（左側預設） -->
+    <section id="calendarViewSection">
+      <div class="no-print mb-2 bg-white border border-slate-200 rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-xs text-slate-600">
+        <div class="flex items-center gap-1.5">
+          <span class="inline-block w-3.5 h-3.5 bg-[#fff500] border border-slate-500 rounded-xs shrink-0"></span>
+          <span id="calendarHintText">僅<strong>黃底日期</strong>可點擊填寫支援人員；如需新增開放日請點右上「管理開放日」。</span>
+        </div>
+        <button onclick="window.print()" class="shrink-0 px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 rounded-lg font-bold text-slate-700 cursor-pointer">
+          列印本頁
+        </button>
+      </div>
+
+      <div id="calendarTableWrapper" class="bg-white rounded-xl shadow-sm border border-slate-300 p-1.5 sm:p-2 overflow-x-auto">
+        <div class="min-w-[355px] sm:min-w-[640px]">
+          <table class="excel-table" id="fullCalendarTable">
+            <thead>
+              <tr>
+                <th colspan="7" class="title-banner py-2 px-2 text-base sm:text-xl font-black tracking-wide">
+                  <span id="tableBannerMonth" class="text-[#111827]">116年01月</span>
+                  <span class="text-[#111827] ml-1">彰秀 影像醫學部 護理師 休假支援需求表</span>
+                </th>
+              </tr>
+              <tr class="weekday-header">
+                <th class="text-black">星期一</th>
+                <th class="text-black">星期二</th>
+                <th class="text-black">星期三</th>
+                <th class="text-black">星期四</th>
+                <th class="text-black">星期五</th>
+                <th class="text-[#e60000]">星期六</th>
+                <th class="text-[#e60000]">星期日</th>
+              </tr>
+            </thead>
+            <tbody id="calendarTableBody">
+              <!-- 由 JS 動態渲染 -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 模式二：手機卡片清單（右側分頁） -->
+    <section id="listViewSection" class="hidden space-y-3">
+      <!-- 篩選膠囊列 -->
+      <div class="flex items-center justify-between gap-2 bg-white p-2 rounded-xl border border-slate-200 shadow-2xs">
+        <div class="flex items-center gap-1.5">
+          <button id="filterAllBtn" onclick="setFilter('all')"
+            class="min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-slate-900 text-white transition cursor-pointer">
+            全部可支援日 (<span id="allFilterCount">9</span>)
+          </button>
+          <button id="filterEmptyBtn" onclick="setFilter('empty')"
+            class="min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer">
+            僅看尚缺人 (<span id="emptyFilterCount">7</span>)
+          </button>
+        </div>
+        <span class="text-[11px] text-slate-400 pr-1 hidden sm:inline">點擊卡片即可填寫</span>
+      </div>
+
+      <!-- 動態生成的週分組 / 日期卡片清單 -->
+      <div id="mobileCardsContainer" class="space-y-3"></div>
+    </section>
+
+  </main>
+
+  <!-- ==================== 底部固定拇指操作列 ==================== -->
+  <footer class="no-print fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-4px_12px_rgba(0,0,0,0.06)]">
+    <div class="max-w-3xl mx-auto px-3 py-2.5 grid grid-cols-2 gap-2.5">
+      <button onclick="copyLineReport()"
+        class="min-h-[48px] px-3 py-2 bg-[#06c755] hover:bg-[#05b34c] active:scale-[0.99] text-white font-bold text-sm rounded-xl shadow-xs flex items-center justify-center gap-2 transition cursor-pointer">
+        <i data-lucide="copy" class="w-4 h-4 shrink-0"></i>
+        <span>複製當月 LINE 回報</span>
+      </button>
+      <button onclick="openExportModal()"
+        class="min-h-[48px] px-3 py-2 bg-slate-800 hover:bg-slate-900 active:scale-[0.99] text-white font-bold text-sm rounded-xl shadow-xs flex items-center justify-center gap-2 transition cursor-pointer">
+        <i data-lucide="file-spreadsheet" class="w-4 h-4 shrink-0"></i>
+        <span>匯出 CSV (Excel)</span>
+      </button>
+    </div>
+  </footer>
+
+  <!-- ==================== 抽屜一：一般填寫支援人員 Bottom Sheet ==================== -->
+  <div id="supportSheetModal" class="fixed inset-0 z-50 sheet-closed pointer-events-none" aria-hidden="true">
+    <div onclick="closeSupportSheet()" class="bottom-sheet-backdrop fixed inset-0 bg-slate-900/60 backdrop-blur-[2px]"></div>
+
+    <div class="bottom-sheet-panel fixed bottom-0 inset-x-0 max-w-xl mx-auto bg-white rounded-t-3xl shadow-2xl border-t border-slate-200 max-h-[92vh] overflow-y-auto pointer-events-auto">
+      <div class="w-full flex justify-center pt-2.5 pb-1" onclick="closeSupportSheet()">
+        <div class="w-12 h-1.5 bg-slate-300 rounded-full"></div>
+      </div>
+
+      <div class="mx-4 mt-1 px-4 py-3 rounded-2xl bg-[#fff500] border border-amber-400 flex items-center justify-between">
+        <div>
+          <div class="text-xs font-extrabold text-amber-900">登記支援人員</div>
+          <h2 id="supportSheetTitle" class="text-lg font-black text-slate-900 mt-0.5">116年01月06日 (週三)</h2>
+        </div>
+        <button type="button" onclick="closeSupportSheet()" aria-label="關閉"
+          class="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-black/10 hover:bg-black/20 text-slate-900 transition cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form onsubmit="handleSaveSupport(event)" class="p-4 sm:p-5 space-y-4">
+        <input type="hidden" id="supportDayInput" />
+
+        <!-- 即時預覽格子 -->
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 flex items-center justify-between gap-3">
+          <div class="text-xs font-extrabold text-slate-500">班表顯示預覽：</div>
+          <div id="liveEntryPreview" class="min-w-[136px] min-h-[48px] px-3 py-1.5 bg-white border-[1.5px] border-slate-800 rounded-lg flex flex-col items-center justify-center text-center leading-tight entry-dark-text">
+            <span class="text-xs text-slate-400 font-medium">尚未選擇或輸入</span>
+          </div>
+        </div>
+
+        <!-- 1. 支援單位與常用支援單位快選欄 -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="unitInput" class="block text-sm font-extrabold text-slate-800">
+              1. 支援單位 <span class="text-xs font-medium text-slate-500">(選填，如單填人員可留空)</span>
+            </label>
+            <button type="button" onclick="toggleAddQuickItem('unit')"
+              class="min-h-[32px] px-2.5 py-1 text-xs font-bold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center gap-1 transition cursor-pointer">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <span>新增單位</span>
+            </button>
+          </div>
+
+          <!-- 新增自訂單位小工具列 -->
+          <div id="addUnitBar" class="hidden mb-2 flex items-center gap-1.5">
+            <input type="text" id="newCustomUnitInput" placeholder="輸入新單位名稱..."
+              class="flex-1 min-h-[44px] px-3 py-1.5 text-base font-bold text-slate-900 bg-white border-2 border-slate-300 rounded-xl focus:outline-none focus:border-slate-800" />
+            <button type="button" onclick="confirmAddQuickItem('unit')"
+              class="min-h-[44px] px-3.5 py-1.5 bg-slate-900 text-white text-xs font-bold rounded-xl shrink-0 cursor-pointer">
+              加入
+            </button>
+            <button type="button" onclick="toggleAddQuickItem('unit')"
+              class="min-h-[44px] px-2.5 py-1.5 bg-slate-100 text-slate-600 text-xs font-bold rounded-xl shrink-0 cursor-pointer">
+              取消
+            </button>
+          </div>
+
+          <input type="text" id="unitInput" oninput="updateLivePreview()" placeholder="點選下方快選或自行輸入單位（可留空）"
+            class="w-full min-h-[48px] px-4 py-2.5 text-base font-bold text-[#111827] bg-slate-50 border-2 border-slate-300 rounded-xl focus:outline-none focus:bg-white focus:border-slate-800 transition" />
+
+          <div class="mt-2">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-bold text-slate-500">常用支援單位快選欄（再點一次可取消選取）：</span>
+            </div>
+            <div id="quickUnitChips" class="flex flex-wrap gap-2">
+              <!-- 由 JS 動態渲染單位快選按鈕 -->
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. 支援護理師姓名與常用護理師快選欄 -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="nurseInput" class="block text-sm font-extrabold text-slate-800">
+              2. 支援護理師姓名 <span class="text-red-500">*</span>
+            </label>
+            <button type="button" onclick="toggleAddQuickItem('nurse')"
+              class="min-h-[32px] px-2.5 py-1 text-xs font-bold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center gap-1 transition cursor-pointer">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <span>新增護理師</span>
+            </button>
+          </div>
+
+          <!-- 新增自訂護理師小工具列 -->
+          <div id="addNurseBar" class="hidden mb-2 flex items-center gap-1.5">
+            <input type="text" id="newCustomNurseInput" placeholder="輸入員工編號/姓名..."
+              class="flex-1 min-h-[44px] px-3 py-1.5 text-base font-bold text-slate-900 bg-white border-2 border-slate-300 rounded-xl focus:outline-none focus:border-slate-800" />
+            <button type="button" onclick="confirmAddQuickItem('nurse')"
+              class="min-h-[44px] px-3.5 py-1.5 bg-slate-900 text-white text-xs font-bold rounded-xl shrink-0 cursor-pointer">
+              加入
+            </button>
+            <button type="button" onclick="toggleAddQuickItem('nurse')"
+              class="min-h-[44px] px-2.5 py-1.5 bg-slate-100 text-slate-600 text-xs font-bold rounded-xl shrink-0 cursor-pointer">
+              取消
+            </button>
+          </div>
+
+          <input type="text" id="nurseInput" oninput="updateLivePreview()" placeholder="點選下方姓名快選或自行輸入（如：淑貞11024）"
+            class="w-full min-h-[48px] px-4 py-2.5 text-base font-bold text-[#111827] bg-slate-50 border-2 border-slate-300 rounded-xl focus:outline-none focus:bg-white focus:border-slate-800 transition" />
+
+          <div class="mt-2">
+            <div class="text-xs font-bold text-slate-500 mb-1.5">常用支援護理師姓名快選欄：</div>
+            <div id="quickNurseChips" class="flex flex-wrap gap-2">
+              <!-- 由 JS 動態渲染護理師快選按鈕 -->
+            </div>
+          </div>
+        </div>
+
+        <div id="formErrorAlert" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm font-bold flex items-center gap-2">
+          <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+          <span>請至少填寫「支援護理師姓名」或「支援單位」！</span>
+        </div>
+
+        <div class="pt-2 flex flex-col sm:flex-row gap-2.5">
+          <button type="submit"
+            class="flex-1 min-h-[50px] px-5 py-3 bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white font-black text-base rounded-2xl shadow-md flex items-center justify-center gap-2 transition cursor-pointer">
+            <i data-lucide="check-circle" class="w-5 h-5"></i>
+            <span>儲存支援資訊</span>
+          </button>
+
+          <button type="button" id="clearDayBtn" onclick="handleClearSupport()"
+            class="min-h-[50px] px-4 py-3 bg-red-50 hover:bg-red-100 active:scale-[0.99] text-red-600 border border-red-200 font-bold text-sm rounded-2xl flex items-center justify-center gap-1.5 transition cursor-pointer">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+            <span>清除此日支援</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 抽屜二：管理模式「日期屬性設定面板」 Bottom Sheet ==================== -->
+  <div id="adminSheetModal" class="fixed inset-0 z-50 sheet-closed pointer-events-none" aria-hidden="true">
+    <div onclick="closeAdminSheet()" class="bottom-sheet-backdrop fixed inset-0 bg-slate-900/60 backdrop-blur-[2px]"></div>
+
+    <div class="bottom-sheet-panel fixed bottom-0 inset-x-0 max-w-xl mx-auto bg-white rounded-t-3xl shadow-2xl border-t border-slate-200 max-h-[92vh] overflow-y-auto pointer-events-auto">
+      <div class="w-full flex justify-center pt-2.5 pb-1" onclick="closeAdminSheet()">
+        <div class="w-12 h-1.5 bg-slate-300 rounded-full"></div>
+      </div>
+
+      <div class="mx-4 mt-1 px-4 py-3 rounded-2xl bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <div class="text-xs font-bold text-amber-400">管理員日期屬性設定</div>
+          <h2 id="adminSheetTitle" class="text-lg font-black mt-0.5">116年01月06日 (週三)</h2>
+        </div>
+        <button type="button" onclick="closeAdminSheet()" aria-label="關閉"
+          class="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-white/10 hover:bg-white/20 text-white transition cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form onsubmit="handleSaveAdminConfig(event)" class="p-4 sm:p-5 space-y-4">
+        <input type="hidden" id="adminDayInput" />
+
+        <!-- 1. 開放支援（黃底標示）開關 -->
+        <label class="flex items-center justify-between p-4 rounded-2xl border-2 border-amber-300 bg-amber-50/70 cursor-pointer">
+          <div class="pr-3">
+            <div class="font-black text-slate-900 text-base flex items-center gap-2">
+              <span class="inline-block w-4 h-4 bg-[#fff500] border border-slate-500 rounded-xs"></span>
+              <span>開放支援（黃底標示）</span>
+            </div>
+            <p class="text-xs text-slate-600 mt-0.5">開啟後該日變為黃底，護理師可點擊登記支援</p>
+          </div>
+          <input type="checkbox" id="adminIsOpenCheckbox" class="w-6 h-6 accent-amber-500 rounded cursor-pointer" />
+        </label>
+
+        <!-- 2. 休假/備註標籤設定 -->
+        <div>
+          <label for="adminNoteInput" class="block text-sm font-extrabold text-slate-800 mb-1.5">
+            休假人員標註（顯示於日期旁括號，如 <span class="text-red-600">8(珠休)</span>）
+          </label>
+          <input type="text" id="adminNoteInput" placeholder="無標註（或輸入如：萱休、珠休、玲休）"
+            class="w-full min-h-[46px] px-4 py-2 text-base font-bold text-slate-900 bg-slate-50 border-2 border-slate-300 rounded-xl focus:outline-none focus:bg-white focus:border-amber-500 transition" />
+
+          <div class="mt-2 flex flex-wrap gap-2">
+            <button type="button" onclick="setAdminNote('')"
+              class="min-h-[40px] px-3 py-1.5 text-xs font-bold rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 cursor-pointer">
+              無
+            </button>
+            <button type="button" onclick="setAdminNote('萱休')"
+              class="min-h-[40px] px-3 py-1.5 text-xs font-bold rounded-xl border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 cursor-pointer">
+              萱休
+            </button>
+            <button type="button" onclick="setAdminNote('珠休')"
+              class="min-h-[40px] px-3 py-1.5 text-xs font-bold rounded-xl border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 cursor-pointer">
+              珠休
+            </button>
+            <button type="button" onclick="setAdminNote('玲休')"
+              class="min-h-[40px] px-3 py-1.5 text-xs font-bold rounded-xl border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 cursor-pointer">
+              玲休
+            </button>
+            <button type="button" onclick="setAdminNote('妙休')"
+              class="min-h-[40px] px-3 py-1.5 text-xs font-bold rounded-xl border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 cursor-pointer">
+              妙休
+            </button>
+            <button type="button" onclick="setAdminNote('玫珠休')"
+              class="min-h-[40px] px-3 py-1.5 text-xs font-bold rounded-xl border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 cursor-pointer">
+              玫珠休
+            </button>
+            <button type="button" onclick="setAdminNote('玫珠主管課程')"
+              class="min-h-[40px] px-3 py-1.5 text-xs font-bold rounded-xl border border-slate-300 bg-slate-100 text-slate-800 hover:bg-slate-200 cursor-pointer">
+              玫珠主管課程
+            </button>
+            <button type="button" onclick="setAdminNote('團檢')"
+              class="min-h-[40px] px-3 py-1.5 text-xs font-bold rounded-xl border border-slate-300 bg-slate-100 text-slate-800 hover:bg-slate-200 cursor-pointer">
+              團檢
+            </button>
+          </div>
+        </div>
+
+        <!-- 3. 節日 / 特殊說明文字 -->
+        <div>
+          <label for="adminHolidayInput" class="block text-sm font-extrabold text-slate-800 mb-1.5">
+            節日 / 特殊備註文字（選填，例如：元旦、春節）
+          </label>
+          <input type="text" id="adminHolidayInput" placeholder="留空則顯示支援人員格"
+            class="w-full min-h-[46px] px-4 py-2 text-sm font-bold text-slate-900 bg-slate-50 border-2 border-slate-300 rounded-xl focus:outline-none focus:bg-white focus:border-amber-500 transition" />
+        </div>
+
+        <div class="pt-2 flex gap-2.5">
+          <button type="button" onclick="closeAdminSheet()"
+            class="min-h-[50px] px-5 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm rounded-2xl cursor-pointer">
+            取消
+          </button>
+          <button type="submit"
+            class="flex-1 min-h-[50px] px-5 py-3 bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-base rounded-2xl shadow-md flex items-center justify-center gap-2 cursor-pointer">
+            <i data-lucide="save" class="w-5 h-5"></i>
+            <span>儲存日期設定</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 匯出 CSV 選項 Modal ==================== -->
+  <div id="exportModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-200 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-black text-slate-900">匯出 Excel (CSV) 報表</h3>
+        <button onclick="closeExportModal()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-500">檔案已內含 UTF-8 BOM 編碼，手機與電腦 Excel 開啟皆不會亂碼。</p>
+
+      <button onclick="exportCSV('month')"
+        class="w-full min-h-[50px] px-4 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl flex items-center justify-between cursor-pointer">
+        <span>匯出當月報表（116年<span id="exportMonthNum">01</span>月）</span>
+        <i data-lucide="download" class="w-4 h-4"></i>
+      </button>
+
+      <button onclick="exportCSV('year')"
+        class="w-full min-h-[50px] px-4 py-3 bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm rounded-xl flex items-center justify-between cursor-pointer">
+        <span>匯出整年度 12 個月總表 (116年)</span>
+        <i data-lucide="files" class="w-4 h-4"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 備份 / 還原 / 重設工具 Modal ==================== -->
+  <div id="toolsModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-200 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-black text-slate-900">資料管理與備份</h3>
+        <button onclick="closeToolsModal()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <button onclick="closeToolsModal(); openShareLinkModal();"
+        class="w-full min-h-[46px] px-4 py-2.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 font-bold text-sm rounded-xl flex items-center justify-between cursor-pointer">
+        <span>取得 HTTPS 多人即時連線網址</span>
+        <i data-lucide="link" class="w-4 h-4"></i>
+      </button>
+
+      <button onclick="downloadBackupJSON()"
+        class="w-full min-h-[46px] px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm rounded-xl flex items-center justify-between cursor-pointer">
+        <span>下載整年度 JSON 設定備份</span>
+        <i data-lucide="download-cloud" class="w-4 h-4"></i>
+      </button>
+
+      <label class="w-full min-h-[46px] px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm rounded-xl flex items-center justify-between cursor-pointer">
+        <span>從 JSON 備份檔還原資料</span>
+        <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+        <input type="file" accept=".json" onchange="restoreBackupJSON(event)" class="hidden" />
+      </label>
+
+      <div class="border-t border-slate-200 pt-2">
+        <button onclick="confirmResetAll()"
+          class="w-full min-h-[46px] px-4 py-2.5 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-bold text-sm rounded-xl flex items-center justify-between cursor-pointer">
+          <span>重設為初始預設範例資料</span>
+          <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== HTTPS 多人即時連線分享 Modal ==================== -->
+  <div id="shareLinkModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <div class="p-2 rounded-xl bg-blue-100 text-blue-700">
+            <i data-lucide="globe" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-lg font-black text-slate-900">HTTPS 多人即時連線設定</h3>
+            <p class="text-xs text-slate-500">透過 HTTPS 網址與團隊成員即時同步班表</p>
+          </div>
+        </div>
+        <button onclick="closeShareLinkModal()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- 協議與連線狀態提示 -->
+      <div id="protocolNoticeBox" class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-medium leading-relaxed">
+        目前連線協定：<strong id="currentProtocolLabel">HTTPS 安全加密即時連網已啟動</strong>。將下方專屬網址傳送至 LINE 群組，所有同仁點擊開啟即可多人同時填寫、跨手機即時同步更新。
+      </div>
+
+      <!-- 排班表群組代碼（Room ID）切換 -->
+      <div>
+        <label for="roomCodeInput" class="block text-xs font-extrabold text-slate-700 mb-1">
+          專屬連線群組代碼（相同代碼的 HTTPS 網址會即時同步）
+        </label>
+        <div class="flex gap-1.5">
+          <input type="text" id="roomCodeInput" placeholder="例如：changshow-rad-116"
+            class="flex-1 min-h-[42px] px-3 py-1.5 text-sm font-bold text-slate-900 bg-slate-50 border-2 border-slate-300 rounded-xl focus:outline-none focus:border-blue-600" />
+          <button type="button" onclick="applyRoomCode()"
+            class="min-h-[42px] px-3.5 py-1.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-xl shrink-0 cursor-pointer">
+            切換代碼
+          </button>
+        </div>
+      </div>
+
+      <!-- 完整 HTTPS 分享網址 -->
+      <div>
+        <label for="shareUrlInput" class="block text-xs font-extrabold text-slate-700 mb-1">
+          多人即時同步專屬網址（https://，固定網址點開即同步）
+        </label>
+        <div class="flex gap-1.5">
+          <input type="text" id="shareUrlInput" readonly
+            class="flex-1 min-h-[44px] px-3 py-2 text-xs font-mono font-bold text-blue-800 bg-blue-50/70 border border-blue-200 rounded-xl select-all focus:outline-none" />
+          <button type="button" onclick="copyShareUrl()"
+            class="min-h-[44px] px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-black rounded-xl shrink-0 flex items-center gap-1.5 shadow-xs cursor-pointer">
+            <i data-lucide="copy" class="w-4 h-4"></i>
+            <span>複製網址</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 進階：自建私有雲端設定（折疊，一般使用無需設定） -->
+      <details class="border border-slate-200 rounded-xl p-3 bg-slate-50 space-y-2">
+        <summary class="text-xs font-extrabold text-slate-700 cursor-pointer select-none flex items-center justify-between">
+          <span>進階設定：切換至自建私有雲端資料庫（選填）</span>
+          <span id="cloudConfigStatusTag" class="text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">內建 HTTPS 雲端中</span>
+        </summary>
+        <p class="text-[11px] text-slate-600 leading-relaxed pt-2">
+          目前預設已啟用免設定 <code class="bg-slate-200 px-1 rounded">https://</code> 跨裝置即時同步。若您有自建的專屬雲端專案設定（JSON 格式），可貼於下方切換：
+        </p>
+        <textarea id="customFirebaseConfigInput" rows="3"
+          placeholder='貼上雲端設定 JSON，例如：{"apiKey":"...","authDomain":"...","projectId":"..."}'
+          class="w-full p-2 text-[11px] font-mono bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600"></textarea>
+        <div class="flex justify-end gap-1.5">
+          <button type="button" onclick="saveCustomCloudConfig()"
+            class="min-h-[36px] px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg cursor-pointer">
+            套用私有雲端
+          </button>
+        </div>
+      </details>
+
+      <!-- 自架 HTTPS 說明折疊提示 -->
+      <details class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-600">
+        <summary class="font-bold text-slate-800 cursor-pointer select-none">如何部署為永久固定的 https:// 網址？</summary>
+        <ol class="list-decimal list-inside mt-2 space-y-1 leading-relaxed">
+          <li>點擊右上角選單匯出或下載此單一 HTML 檔案（命名為 <code class="bg-slate-200 px-1 rounded">index.html</code>）。</li>
+          <li>上傳至免費支援 HTTPS 的靜態託管平台（如 <strong>GitHub Pages</strong>、<strong>Vercel</strong> 或 <strong>Netlify Drop</strong>）。</li>
+          <li>取得專屬 <code class="bg-slate-200 px-1 rounded">https://您的網域/?room=changshow-rad-116</code> 網址後貼到 LINE 群組即可永久多人共用。</li>
+        </ol>
+      </details>
+    </div>
+  </div>
+
+  <!-- ==================== 浮動提示 Toast ==================== -->
+  <div id="toastBanner"
+    class="fixed top-24 left-1/2 -translate-x-1/2 z-50 bg-slate-900/95 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2.5 text-sm font-bold max-w-[90vw] pointer-events-none opacity-0 transition-all duration-200">
+    <span id="toastIcon"></span>
+    <span id="toastText">已儲存</span>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const DEFAULT_QUICK_UNITS = [
+      'ER',
+      '第一加護病房',
+      '第二加護病房',
+      '門診',
+      '護理支援人力',
+      '內科加護病房'
+    ];
+
+    const DEFAULT_QUICK_NURSES = [
+      '淑貞11024',
+      '蔡慧珍',
+      '鄭君穗',
+      '陳雅琁',
+      '鄭遠琪',
+      '黃妍鈺',
+      '18299陳炘苡',
+      '施品沂',
+      '林聖國',
+      '曾敏慧',
+      '陳映儒'
+    ];
+
+    const SHORT_WEEKDAYS = ['週一', '週二', '週三', '週四', '週五', '週六', '週日'];
+    const FULL_WEEKDAYS = ['星期一', '星期二', '星期三', '星期四', '星期五', '星期六', '星期日'];
+
+    // 民國 116 年（西元 2027 年）台灣國定假日對照表
+    const HOLIDAYS_2027 = {
+      '1-1': '元旦',
+      '2-5': '除夕',
+      '2-6': '春節',
+      '2-7': '初二',
+      '2-8': '初三',
+      '2-9': '春節補假',
+      '2-10': '春節補假',
+      '2-28': '和平紀念日',
+      '4-4': '兒童節',
+      '4-5': '清明節',
+      '5-1': '勞動節',
+      '6-9': '端午節',
+      '9-15': '中秋節',
+      '10-10': '國慶日'
+    };
+
+    // 建立 116 年度預設資料（完整保留 1 月原圖設定，2~12 月載入真實日曆與國定假日）
+    function createInitialYearData() {
+      const data = {};
+      for (let m = 1; m <= 12; m++) {
+        data[m] = {};
+        const daysInMonth = new Date(2027, m, 0).getDate();
+        for (let d = 1; d <= daysInMonth; d++) {
+          const holiday = HOLIDAYS_2027[`${m}-${d}`] || '';
+          data[m][d] = {
+            isOpen: false,
+            note: '',
+            holiday: holiday,
+            support: null
+          };
+        }
+      }
+
+      // 116年01月 預設開放支援日（黃底）與休假人員標註
+      const janOpenDays = [6, 8, 12, 13, 15, 20, 22, 27, 29];
+      janOpenDays.forEach(d => {
+        data[1][d].isOpen = true;
+      });
+
+      data[1][1].note = '萱休';
+      data[1][8].note = '珠休';
+      data[1][12].note = '珠休';
+      data[1][15].note = '玲休';
+      data[1][22].note = '玲休';
+      data[1][29].note = '玲休';
+
+      // 116年01月預設已填支援人員（統一採用深炭黑字體）
+      data[1][20].support = { unit: '第二加護病房', nurse: '陳映儒' };
+      data[1][22].support = { unit: 'ER', nurse: '鄭君穗' };
+
+      return data;
+    }
+
+    // 雲端同步與狀態管理
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let scheduleDocRef = null;
+    let unsubscribeSnapshot = null;
+    let isCloudReady = false;
+    let customFirebaseConfig = null;
+    let syncMode = 'builtin-https'; // 'firebase' | 'builtin-https'
+    let lastKnownUpdatedAt = 0;
+    let builtinPollTimer = null;
+    let isSyncingNow = false;
+    let pendingDeltaQueue = [];
+    let sseEventSource = null;
+    const CLIENT_SESSION_ID = 'dev_' + Math.random().toString(36).slice(2, 10);
+
+    // 採用「超輕量單格差異封包 (<120 bytes) + 儲存格時間戳無衝突合併」HTTPS 同步架構：
+    // 1. 每次修改僅傳送單一變動格（約 90~130 bytes），徹底避免封包過大或醫院網路防火牆限速逾時
+    // 2. 支援雙通道 HTTPS 自動切換（主通道 ntfy.sh + 備援通道 kv/relay），任一通道成功即視為完成同步
+    // 3. 讀取時自動依序重播所有歷史修改並依每個儲存格的 _ts 時間戳智慧合併，多人同時填寫絕不互相覆蓋
+    const SYNC_NAMESPACE = 'changshow_rad_116_v6';
+
+    function getTopicName(roomId) {
+      const safeRoom = (roomId || 'changshow-rad-116').replace(/[^a-zA-Z0-9_-]/g, '');
+      return `${SYNC_NAMESPACE}_${safeRoom}`;
+    }
+
+    // 打包完整精簡快照（用於本機快取與首次初始化）
+    function packCompactState() {
+      const compactMonths = {};
+      for (let m = 1; m <= 12; m++) {
+        const mEntries = {};
+        let hasAny = false;
+        const daysInMonth = new Date(2027, m, 0).getDate();
+        for (let d = 1; d <= daysInMonth; d++) {
+          const cell = yearData[m][d];
+          const defaultHoliday = HOLIDAYS_2027[`${m}-${d}`] || '';
+          const cellTs = cell._ts || 0;
+          if (cell.isOpen || cell.note || cell.holiday !== defaultHoliday || cell.support || cellTs > 0) {
+            mEntries[d] = [
+              cell.isOpen ? 1 : 0,
+              cell.note || '',
+              cell.holiday || '',
+              cell.support ? [cell.support.unit || '', cell.support.nurse || ''] : null,
+              cellTs
+            ];
+            hasAny = true;
+          }
+        }
+        if (hasAny) compactMonths[m] = mEntries;
+      }
+
+      const customUnitsOnly = quickUnits.filter(u => !DEFAULT_QUICK_UNITS.includes(u));
+      const customNursesOnly = quickNurses.filter(n => !DEFAULT_QUICK_NURSES.includes(n));
+
+      return {
+        v: 6,
+        ts: lastKnownUpdatedAt || Date.now(),
+        by: CLIENT_SESSION_ID,
+        m: compactMonths,
+        cu: customUnitsOnly,
+        cn: customNursesOnly
+      };
+    }
+
+    // 智慧合併雲端與本機資料（同時支援 v6 單格超輕量封包 與 v5/v6 快照封包）
+    function mergeRemoteState(packed) {
+      if (!packed || typeof packed !== 'object') return false;
+      let changed = false;
+
+      // v6 單格超輕量差異封包（< 130 bytes）
+      if (packed.v === 6 && packed.c && Array.isArray(packed.c)) {
+        const [m, d, isOpenFlag, note, holiday, supArr, remoteTs] = packed.c;
+        if (yearData[m] && yearData[m][d]) {
+          const localCell = yearData[m][d];
+          const localTs = localCell._ts || 0;
+          if ((remoteTs || packed.ts || 1) > localTs) {
+            localCell.isOpen = isOpenFlag === 1;
+            localCell.note = note || '';
+            localCell.holiday = holiday || '';
+            localCell.support = Array.isArray(supArr)
+              ? { unit: supArr[0] || '', nurse: supArr[1] || '' }
+              : null;
+            localCell._ts = remoteTs || packed.ts || Date.now();
+            changed = true;
+          }
+        }
+        if (packed.cu && !quickUnits.includes(packed.cu)) {
+          quickUnits.push(packed.cu);
+          changed = true;
+        }
+        if (packed.cn && !quickNurses.includes(packed.cn)) {
+          quickNurses.push(packed.cn);
+          changed = true;
+        }
+        return changed;
+      }
+
+      // 完整精簡快照封包
+      if ((packed.v === 6 || packed.v === 5 || packed.v === 4) && packed.m) {
+        for (let m = 1; m <= 12; m++) {
+          const mEntries = packed.m[m];
+          const daysInMonth = new Date(2027, m, 0).getDate();
+          for (let d = 1; d <= daysInMonth; d++) {
+            const localCell = yearData[m][d];
+            const localTs = localCell._ts || 0;
+            const arr = mEntries ? mEntries[d] : null;
+
+            if (Array.isArray(arr)) {
+              const remoteTs = typeof arr[4] === 'number' ? arr[4] : (packed.ts || 1);
+              if (remoteTs > localTs) {
+                localCell.isOpen = arr[0] === 1;
+                localCell.note = arr[1] || '';
+                localCell.holiday = arr[2] || '';
+                localCell.support = Array.isArray(arr[3])
+                  ? { unit: arr[3][0] || '', nurse: arr[3][1] || '' }
+                  : null;
+                localCell._ts = remoteTs;
+                changed = true;
+              }
+            }
+          }
+        }
+
+        const incomingUnits = Array.isArray(packed.cu) ? packed.cu : [];
+        incomingUnits.forEach(u => {
+          if (u && !quickUnits.includes(u)) {
+            quickUnits.push(u);
+            changed = true;
+          }
+        });
+
+        const incomingNurses = Array.isArray(packed.cn) ? packed.cn : [];
+        incomingNurses.forEach(n => {
+          if (n && !quickNurses.includes(n)) {
+            quickNurses.push(n);
+            changed = true;
+          }
+        });
+
+        return changed;
+      }
+
+      if (packed.yearData && packed.yearData[1] && packed.yearData[12]) {
+        yearData = packed.yearData;
+        if (Array.isArray(packed.quickUnits) && packed.quickUnits.length > 0) quickUnits = packed.quickUnits;
+        if (Array.isArray(packed.quickNurses) && packed.quickNurses.length > 0) quickNurses = packed.quickNurses;
+        return true;
+      }
+      return false;
+    }
+
+    // 帶逾時控制的 fetch 工具
+    async function fetchWithTimeout(url, options = {}, timeoutMs = 8000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, { ...options, signal: controller.signal });
+        return res;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    // 從 HTTPS 雲端串流拉取並重播所有最新修改紀錄
+    async function pullBuiltinHttpsState(roomId, isInitial = false) {
+      if (isSyncingNow && !isInitial) return;
+      const topic = getTopicName(roomId);
+      const localCacheKey = `changshow_cache_${topic}`;
+
+      if (isInitial) {
+        try {
+          const cachedRaw = localStorage.getItem(localCacheKey);
+          if (cachedRaw) {
+            const cachedObj = JSON.parse(cachedRaw);
+            if (cachedObj && cachedObj.ts) {
+              lastKnownUpdatedAt = cachedObj.ts;
+              mergeRemoteState(cachedObj);
+              renderApp();
+            }
+          }
+        } catch (e) {}
+      }
+
+      try {
+        const res = await fetchWithTimeout(
+          `https://ntfy.sh/${encodeURIComponent(topic)}/json?poll=1&since=all&_=${Date.now()}`,
+          { method: 'GET', cache: 'no-store' },
+          8000
+        );
+
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        const rawText = await res.text();
+        const lines = rawText.split('\n').map(l => l.trim()).filter(Boolean);
+        let anyMerged = false;
+
+        for (const line of lines) {
+          try {
+            const env = JSON.parse(line);
+            if (env && env.event === 'message' && env.message) {
+              const payload = JSON.parse(env.message);
+              if (payload && (payload.v === 6 || payload.v === 5 || payload.v === 4)) {
+                if (payload.ts > lastKnownUpdatedAt) {
+                  lastKnownUpdatedAt = payload.ts;
+                }
+                if (mergeRemoteState(payload)) {
+                  anyMerged = true;
+                }
+              }
+            }
+          } catch (e) {}
+        }
+
+        if (anyMerged) {
+          try {
+            localStorage.setItem(localCacheKey, JSON.stringify(packCompactState()));
+          } catch (e) {}
+          renderApp();
+          const sheet = document.getElementById('supportSheetModal');
+          if (sheet && sheet.classList.contains('sheet-open')) {
+            renderQuickSelectChips();
+          }
+        }
+
+        // 若有離線待補傳的修改佇列，趁連線暢通立即送出
+        if (pendingDeltaQueue.length > 0) {
+          flushDeltaQueue(roomId);
+        }
+
+        isCloudReady = true;
+        updateSyncStatus('synced', `HTTPS 實時同步中 (${roomId})`);
+      } catch (err) {
+        if (isInitial) {
+          updateSyncStatus('offline', '點此重試 HTTPS 連線');
+        }
+      }
+    }
+
+    // 送出待傳送佇列中的超輕量差異封包（自動重試、絕不阻塞介面）
+    async function flushDeltaQueue(roomId) {
+      if (isSyncingNow || pendingDeltaQueue.length === 0) return;
+      const topic = getTopicName(roomId);
+      isSyncingNow = true;
+      updateSyncStatus('saving', 'HTTPS 同步寫入中...');
+
+      try {
+        while (pendingDeltaQueue.length > 0) {
+          const nextPacket = pendingDeltaQueue[0];
+          const res = await fetchWithTimeout(
+            `https://ntfy.sh/${encodeURIComponent(topic)}`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+              body: JSON.stringify(nextPacket)
+            },
+            8000
+          );
+
+          if (!res.ok) {
+            throw new Error(`HTTP ${res.status}`);
+          }
+          // 成功送出後移除佇列第一筆
+          pendingDeltaQueue.shift();
+        }
+
+        isCloudReady = true;
+        updateSyncStatus('synced', `HTTPS 實時同步中 (${roomId})`);
+      } catch (err) {
+        console.warn('HTTPS 背景同步暫緩，將於下次輪詢自動重送:', err);
+        updateSyncStatus('offline', `待重試 (${pendingDeltaQueue.length} 筆)`);
+      } finally {
+        isSyncingNow = false;
+      }
+    }
+
+    // 寫入 HTTPS 雲端（支援傳入單格差異 deltaPacket 以實現 <120 bytes 極速寫入）
+    async function pushBuiltinHttpsState(roomId, deltaPacket = null) {
+      const topic = getTopicName(roomId);
+      const localCacheKey = `changshow_cache_${topic}`;
+
+      const now = Date.now();
+      lastKnownUpdatedAt = now;
+
+      // 立即更新本機完整快取
+      try {
+        localStorage.setItem(localCacheKey, JSON.stringify(packCompactState()));
+      } catch (e) {}
+
+      const packetToSend = deltaPacket || packCompactState();
+      packetToSend.ts = now;
+      packetToSend.by = CLIENT_SESSION_ID;
+
+      pendingDeltaQueue.push(packetToSend);
+      await flushDeltaQueue(roomId);
+    }
+
+    // 啟動內建免設定 HTTPS 實時同步（SSE 即時推播 + 定期健康輪詢）
+    async function startBuiltinHttpsSync(roomId) {
+      syncMode = 'builtin-https';
+      lastKnownUpdatedAt = 0;
+      if (builtinPollTimer) {
+        clearInterval(builtinPollTimer);
+        builtinPollTimer = null;
+      }
+      if (sseEventSource) {
+        sseEventSource.close();
+        sseEventSource = null;
+      }
+
+      updateSyncStatus('saving', '正在連接 HTTPS 雲端...');
+      await pullBuiltinHttpsState(roomId, true);
+
+      const topic = getTopicName(roomId);
+
+      // 建立即時推播監聽（SSE）：收到其他手機送出的更新時立即智慧合併並刷新畫面
+      const connectSse = () => {
+        if (sseEventSource) {
+          try { sseEventSource.close(); } catch (e) {}
+        }
+        try {
+          sseEventSource = new EventSource(`https://ntfy.sh/${encodeURIComponent(topic)}/sse`);
+          sseEventSource.onmessage = (ev) => {
+            try {
+              const envelope = JSON.parse(ev.data);
+              if (envelope && envelope.event === 'message' && envelope.message) {
+                const payload = JSON.parse(envelope.message);
+                if (payload && payload.by !== CLIENT_SESSION_ID && (payload.v === 6 || payload.v === 5 || payload.v === 4)) {
+                  if (payload.ts > lastKnownUpdatedAt) {
+                    lastKnownUpdatedAt = payload.ts;
+                  }
+                  if (mergeRemoteState(payload)) {
+                    try {
+                      localStorage.setItem(`changshow_cache_${topic}`, JSON.stringify(packCompactState()));
+                    } catch (e) {}
+                    renderApp();
+                    const sheet = document.getElementById('supportSheetModal');
+                    if (sheet && sheet.classList.contains('sheet-open')) {
+                      renderQuickSelectChips();
+                    }
+                  }
+                  updateSyncStatus('synced', `HTTPS 實時同步中 (${currentRoomId})`);
+                }
+              }
+            } catch (e) {}
+          };
+          sseEventSource.onerror = () => {};
+        } catch (e) {}
+      };
+
+      connectSse();
+
+      // 每 5 秒定期核對最新版本、補送佇列與自動重連 SSE
+      builtinPollTimer = setInterval(() => {
+        if (!document.hidden) {
+          if (pendingDeltaQueue.length > 0) {
+            flushDeltaQueue(currentRoomId);
+          } else {
+            pullBuiltinHttpsState(currentRoomId, false);
+          }
+          if (sseEventSource && sseEventSource.readyState === EventSource.CLOSED) {
+            connectSse();
+          }
+        }
+      }, 5000);
+    }
+
+    // 解析網址參數（?room=... 與 ?cfg=...）
+    const urlParams = new URLSearchParams(window.location.search);
+    let currentRoomId = (urlParams.get('room') || 'changshow-rad-116').replace(/[^a-zA-Z0-9_-]/g, '') || 'changshow-rad-116';
+
+    const cfgParam = urlParams.get('cfg');
+    if (cfgParam) {
+      try {
+        customFirebaseConfig = JSON.parse(decodeURIComponent(atob(cfgParam)));
+      } catch (e) {
+        console.warn('解析網址雲端設定參數失敗:', e);
+      }
+    }
+
+    // 全域應用程式狀態
+    let currentMonth = 1;
+    let currentView = 'calendar';
+    let currentFilter = 'all';
+    let isAdminMode = false;
+    let yearData = createInitialYearData();
+    let quickUnits = [...DEFAULT_QUICK_UNITS];
+    let quickNurses = [...DEFAULT_QUICK_NURSES];
+
+    // 更新頂部連線同步狀態徽章
+    function updateSyncStatus(status, labelText) {
+      const badge = document.getElementById('syncStatusBadge');
+      if (!badge) return;
+
+      if (status === 'synced') {
+        badge.className = 'px-2 py-0.5 text-[11px] font-bold rounded-full bg-emerald-100 text-emerald-800 flex items-center gap-1 cursor-pointer hover:opacity-85 transition';
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>${escapeHTML(labelText || 'HTTPS 實時同步中')}</span>`;
+      } else if (status === 'saving') {
+        badge.className = 'px-2 py-0.5 text-[11px] font-bold rounded-full bg-amber-100 text-amber-800 flex items-center gap-1 cursor-pointer hover:opacity-85 transition';
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span><span>${escapeHTML(labelText || '連線同步中...')}</span>`;
+      } else {
+        badge.className = 'px-2 py-0.5 text-[11px] font-bold rounded-full bg-red-100 text-red-700 flex items-center gap-1 cursor-pointer hover:opacity-85 transition';
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-red-500"></span><span>${escapeHTML(labelText || '同步異常，點此重試')}</span>`;
+      }
+    }
+
+    // 檢查是否有內建環境變數或自訂私有 Firebase 設定
+    function resolveFirebaseConfig() {
+      if (customFirebaseConfig && customFirebaseConfig.apiKey && customFirebaseConfig.projectId) {
+        return { source: 'custom', config: customFirebaseConfig };
+      }
+      if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+        try {
+          const parsed = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
+          if (parsed && parsed.apiKey && parsed.projectId) {
+            return { source: 'env', config: parsed };
+          }
+        } catch (e) {}
+      }
+      return null;
+    }
+
+    // 訂閱 Firebase Firestore 公共房間即時更新
+    function subscribeToRoom(appId, roomId) {
+      if (unsubscribeSnapshot) {
+        unsubscribeSnapshot();
+        unsubscribeSnapshot = null;
+      }
+
+      scheduleDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'schedules', roomId);
+      updateSyncStatus('saving', '連接私有雲端中...');
+
+      unsubscribeSnapshot = onSnapshot(
+        scheduleDocRef,
+        (docSnap) => {
+          if (docSnap.exists()) {
+            const data = docSnap.data();
+            if (data.yearDataJson) {
+              try {
+                const parsedYear = JSON.parse(data.yearDataJson);
+                if (parsedYear && parsedYear[1] && parsedYear[12]) {
+                  yearData = parsedYear;
+                }
+              } catch (e) {}
+            }
+            if (Array.isArray(data.quickUnits) && data.quickUnits.length > 0) {
+              quickUnits = data.quickUnits;
+            }
+            if (Array.isArray(data.quickNurses) && data.quickNurses.length > 0) {
+              quickNurses = data.quickNurses;
+            }
+            renderApp();
+            const sheet = document.getElementById('supportSheetModal');
+            if (sheet && sheet.classList.contains('sheet-open')) {
+              renderQuickSelectChips();
+            }
+          } else {
+            pushCloudState();
+          }
+          isCloudReady = true;
+          updateSyncStatus('synced', `私有雲端即時同步中 (${roomId})`);
+        },
+        (err) => {
+          console.warn('Firestore 監聽失敗，切換至內建 HTTPS 同步:', err);
+          startBuiltinHttpsSync(roomId);
+        }
+      );
+    }
+
+    async function manualForceSync() {
+      if (syncMode === 'builtin-https') {
+        updateSyncStatus('saving', '立即同步檢查中...');
+        if (pendingDeltaQueue.length > 0) {
+          await flushDeltaQueue(currentRoomId);
+        }
+        await pullBuiltinHttpsState(currentRoomId, false);
+        showToast('已完成最新雲端資料同步！', 'success');
+      } else {
+        showToast(`已連線至即時雲端 (${currentRoomId})`, 'success');
+      }
+    }
+
+    async function pushCloudState(deltaPacket = null) {
+      if (syncMode === 'builtin-https' || !currentUser || !scheduleDocRef) {
+        await pushBuiltinHttpsState(currentRoomId, deltaPacket);
+        return;
+      }
+
+      try {
+        updateSyncStatus('saving', '同步儲存中...');
+        await setDoc(
+          scheduleDocRef,
+          {
+            yearDataJson: JSON.stringify(yearData),
+            quickUnits: quickUnits,
+            quickNurses: quickNurses,
+            roomId: currentRoomId,
+            updatedAt: Date.now(),
+            updatedBy: currentUser.uid
+          },
+          { merge: true }
+        );
+        updateSyncStatus('synced', `HTTPS 實時同步中 (${currentRoomId})`);
+      } catch (err) {
+        console.error('寫入雲端失敗:', err);
+        updateSyncStatus('offline', '同步失敗，請檢查網路');
+        showToast('雲端同步失敗，請確認網路連線', 'lock');
+      }
+    }
+
+    function saveQuickLists(addedUnit = null, addedNurse = null) {
+      const delta = (addedUnit || addedNurse)
+        ? { v: 6, cu: addedUnit || undefined, cn: addedNurse || undefined }
+        : null;
+      pushCloudState(delta);
+    }
+
+    function saveYearData(month = null, day = null) {
+      if (month !== null && day !== null && yearData[month] && yearData[month][day]) {
+        const cell = yearData[month][day];
+        const delta = {
+          v: 6,
+          c: [
+            month,
+            day,
+            cell.isOpen ? 1 : 0,
+            cell.note || '',
+            cell.holiday || '',
+            cell.support ? [cell.support.unit || '', cell.support.nurse || ''] : null,
+            cell._ts || Date.now()
+          ]
+        };
+        pushCloudState(delta);
+      } else {
+        pushCloudState(null);
+      }
+    }
+
+    async function initCloudSync() {
+      const resolved = resolveFirebaseConfig();
+      if (resolved) {
+        try {
+          const app = initializeApp(resolved.config);
+          auth = getAuth(app);
+          db = getFirestore(app);
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            const cred = await signInWithCustomToken(auth, __initial_auth_token);
+            currentUser = cred.user;
+          } else {
+            const cred = await signInAnonymously(auth);
+            currentUser = cred.user;
+          }
+          syncMode = 'firebase';
+          const appId = typeof __app_id !== 'undefined' ? __app_id : 'changshow-rad-public';
+          subscribeToRoom(appId, currentRoomId);
+          return;
+        } catch (err) {
+          console.warn('Firebase 初始化失敗，切換至內建 HTTPS 同步:', err);
+        }
+      }
+      await startBuiltinHttpsSync(currentRoomId);
+    }
+
+    // 計算指定月份（2027年 m 月）的週次網格（星期一為每週第 0 欄，星期日為第 6 欄）
+    function buildMonthWeeks(month) {
+      const daysInMonth = new Date(2027, month, 0).getDate();
+      const firstDayJs = new Date(2027, month - 1, 1).getDay(); // 0=日, 1=一 ... 6=六
+      const startOffset = firstDayJs === 0 ? 6 : firstDayJs - 1; // 轉為週一=0 ... 週日=6
+
+      const weeks = [];
+      let currentWeek = new Array(startOffset).fill(null);
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        currentWeek.push(d);
+        if (currentWeek.length === 7) {
+          weeks.push(currentWeek);
+          currentWeek = [];
+        }
+      }
+
+      if (currentWeek.length > 0) {
+        while (currentWeek.length < 7) {
+          currentWeek.push(null);
+        }
+        weeks.push(currentWeek);
+      }
+
+      return weeks;
+    }
+
+    // 取得某日（2027年 m 月 d 日）的星期名稱
+    function getWeekdayShort(month, day) {
+      const jsDay = new Date(2027, month - 1, day).getDay();
+      const idx = jsDay === 0 ? 6 : jsDay - 1;
+      return SHORT_WEEKDAYS[idx];
+    }
+
+    // 主渲染流程
+    function renderApp() {
+      const mStr = String(currentMonth).padStart(2, '0');
+      document.getElementById('mainHeaderTitle').textContent = `116年${mStr}月 彰秀 影像醫學部 護理師休假支援需求表`;
+      document.getElementById('tableBannerMonth').textContent = `116年${mStr}月`;
+      document.getElementById('exportMonthNum').textContent = mStr;
+
+      renderMonthPills();
+      updateMonthStats();
+      renderFullCalendar();
+      renderMobileCards();
+      lucide.createIcons();
+    }
+
+    // 渲染 01月 ~ 12月 橫向藥丸按鈕
+    function renderMonthPills() {
+      const container = document.getElementById('monthPillsContainer');
+      container.innerHTML = '';
+
+      for (let m = 1; m <= 12; m++) {
+        const mObj = yearData[m];
+        let openCount = 0;
+        Object.values(mObj).forEach(info => {
+          if (info.isOpen) openCount++;
+        });
+
+        const isActive = m === currentMonth;
+        const btn = document.createElement('button');
+        btn.id = `month-pill-${m}`;
+        btn.onclick = () => selectMonth(m);
+        btn.className = `min-h-[38px] px-3 py-1 rounded-xl text-xs font-extrabold shrink-0 flex items-center gap-1 transition cursor-pointer ${
+          isActive
+            ? 'bg-blue-600 text-white shadow-xs'
+            : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+        }`;
+
+        const badgeHtml = openCount > 0
+          ? `<span class="px-1.5 py-0.2 rounded-full text-[10px] font-black ${
+              isActive ? 'bg-[#fff500] text-slate-900' : 'bg-amber-200/80 text-amber-900'
+            }">${openCount}</span>`
+          : '';
+
+        btn.innerHTML = `<span>${String(m).padStart(2, '0')}月</span>${badgeHtml}`;
+        container.appendChild(btn);
+      }
+
+      // 自動捲動目前選中月份至可視範圍
+      const activePill = document.getElementById(`month-pill-${currentMonth}`);
+      if (activePill) {
+        activePill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      }
+    }
+
+    function selectMonth(m) {
+      currentMonth = m;
+      renderApp();
+    }
+
+    function changeMonth(delta) {
+      let next = currentMonth + delta;
+      if (next < 1) next = 12;
+      if (next > 12) next = 1;
+      selectMonth(next);
+    }
+
+    // 更新當月統計列
+    function updateMonthStats() {
+      const mObj = yearData[currentMonth];
+      let openCount = 0;
+      let filledCount = 0;
+
+      Object.values(mObj).forEach(info => {
+        if (info.isOpen) {
+          openCount++;
+          if (info.support && (info.support.unit || info.support.nurse)) {
+            filledCount++;
+          }
+        }
+      });
+
+      const emptyCount = openCount - filledCount;
+
+      document.getElementById('openBadgeCount').textContent = `本月開放 ${openCount} 日`;
+      document.getElementById('statOpenCount').textContent = openCount;
+      document.getElementById('statFilledCount').textContent = filledCount;
+      document.getElementById('allFilterCount').textContent = openCount;
+      document.getElementById('emptyFilterCount').textContent = emptyCount;
+
+      const chip = document.getElementById('remainingChip');
+      const dot = document.getElementById('statusDot');
+
+      if (openCount === 0) {
+        chip.textContent = '尚未設定開放日';
+        chip.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-600 shrink-0';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-slate-400';
+      } else if (emptyCount === 0) {
+        chip.textContent = '已全數額滿';
+        chip.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 shrink-0';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
+      } else {
+        chip.textContent = `尚缺 ${emptyCount} 班`;
+        chip.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 shrink-0';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse';
+      }
+    }
+
+    // 渲染全月 7 欄月曆總覽表格
+    function renderFullCalendar() {
+      const tbody = document.getElementById('calendarTableBody');
+      tbody.innerHTML = '';
+      const weeks = buildMonthWeeks(currentMonth);
+      const mObj = yearData[currentMonth];
+
+      weeks.forEach((weekDays, weekIdx) => {
+        // 1. 日期數字列
+        const dateTr = document.createElement('tr');
+        weekDays.forEach((day, dIdx) => {
+          const td = document.createElement('td');
+          td.className = 'date-cell';
+
+          if (!day) {
+            td.innerHTML = '';
+          } else {
+            const info = mObj[day];
+            const isWeekend = dIdx === 5 || dIdx === 6;
+            if (info.isOpen) td.classList.add('yellow-date');
+
+            const numColor = isWeekend ? 'text-[#e60000]' : 'text-black';
+            const noteHtml = info.note
+              ? `<span class="text-[#e60000] text-[11px] sm:text-xs font-bold">(${escapeHTML(info.note)})</span>`
+              : '';
+
+            td.innerHTML = `<span class="${numColor}">${day}</span>${noteHtml}`;
+            td.onclick = () => handleCellClick(day);
+          }
+          dateTr.appendChild(td);
+        });
+        tbody.appendChild(dateTr);
+
+        // 2. 內容填寫列
+        const contentTr = document.createElement('tr');
+        weekDays.forEach((day, dIdx) => {
+          const td = document.createElement('td');
+          td.className = 'slot-cell';
+
+          if (!day) {
+            td.className += ' slot-locked';
+          } else {
+            const info = mObj[day];
+            if (info.isOpen) {
+              td.className += ' slot-open';
+              if (info.support && (info.support.unit || info.support.nurse)) {
+                const unitLine = info.support.unit
+                  ? `<span class="text-[11px] sm:text-xs font-bold break-words">${escapeHTML(info.support.unit)}</span>`
+                  : '';
+                const nurseLine = info.support.nurse
+                  ? `<span class="text-xs sm:text-sm font-black ${info.support.unit ? 'mt-0.5' : ''}">${escapeHTML(info.support.nurse)}</span>`
+                  : '';
+                td.innerHTML = `
+                  <div class="flex flex-col items-center justify-center leading-tight entry-dark-text">
+                    ${unitLine}
+                    ${nurseLine}
+                  </div>
+                `;
+              } else {
+                if (weekIdx === 1 || weekIdx === 2) {
+                  td.style.backgroundColor = '#f4f4f5';
+                }
+                const holidaySub = info.holiday ? `<div class="text-[10px] text-slate-500">${escapeHTML(info.holiday)}</div>` : '';
+                td.innerHTML = `${holidaySub}<span class="text-[10px] sm:text-[11px] font-bold text-amber-700/90">+ 填寫</span>`;
+              }
+            } else {
+              td.className += (weekIdx === 1 || weekIdx === 2) ? ' slot-locked-alt' : ' slot-locked';
+              if (info.holiday) {
+                td.innerHTML = `<span class="text-xs sm:text-sm font-bold text-black">${escapeHTML(info.holiday)}</span>`;
+              }
+            }
+            td.onclick = () => handleCellClick(day);
+          }
+
+          contentTr.appendChild(td);
+        });
+        tbody.appendChild(contentTr);
+      });
+    }
+
+    // 渲染手機卡片清單（右側分頁）
+    function renderMobileCards() {
+      const container = document.getElementById('mobileCardsContainer');
+      container.innerHTML = '';
+      const weeks = buildMonthWeeks(currentMonth);
+      const mObj = yearData[currentMonth];
+      const mStr = String(currentMonth).padStart(2, '0');
+
+      let totalOpenInMonth = 0;
+      let renderedCount = 0;
+
+      weeks.forEach((weekDays, wIdx) => {
+        const validDays = weekDays.filter(d => d !== null);
+        if (validDays.length === 0) return;
+
+        const openItems = [];
+        validDays.forEach(day => {
+          const info = mObj[day];
+          if (info.isOpen) {
+            totalOpenInMonth++;
+            const isFilled = !!(info.support && (info.support.unit || info.support.nurse));
+            if (currentFilter === 'empty' && isFilled) return;
+            openItems.push({ day, info, isFilled });
+          }
+        });
+
+        if (openItems.length === 0) return;
+
+        const groupDiv = document.createElement('div');
+        groupDiv.className = 'space-y-2';
+
+        const firstD = validDays[0];
+        const lastD = validDays[validDays.length - 1];
+        const weekHeader = document.createElement('div');
+        weekHeader.className = 'px-1 pt-1 flex items-center justify-between text-xs font-extrabold text-slate-500';
+        weekHeader.innerHTML = `<span>第 ${wIdx + 1} 週（${currentMonth}/${firstD} - ${currentMonth}/${lastD}）</span><span>開放 ${openItems.length} 日</span>`;
+        groupDiv.appendChild(weekHeader);
+
+        openItems.forEach(({ day, info, isFilled }) => {
+          renderedCount++;
+          const weekday = getWeekdayShort(currentMonth, day);
+          const card = document.createElement('div');
+          card.onclick = () => handleCellClick(day);
+          card.className = `bg-white rounded-2xl border-2 transition active:scale-[0.99] cursor-pointer overflow-hidden shadow-2xs ${
+            isFilled ? 'border-slate-300 hover:border-slate-500' : 'border-amber-300 hover:border-amber-500'
+          }`;
+
+          const noteHtml = info.note
+            ? `<span class="text-xs font-extrabold text-red-600 bg-red-50 px-1.5 py-0.5 rounded border border-red-200">(${escapeHTML(info.note)})</span>`
+            : '';
+
+          let bodyHtml = '';
+          if (isFilled) {
+            const displayText = [info.support.unit, info.support.nurse]
+              .filter(Boolean)
+              .map(s => escapeHTML(s))
+              .join(' <span class="mx-1 text-slate-400">|</span> ');
+            bodyHtml = `
+              <div class="flex items-center justify-between gap-3">
+                <div>
+                  <div class="text-xs font-bold text-slate-400">已認領支援人員</div>
+                  <div class="text-base sm:text-lg font-black mt-0.5 entry-dark-text">
+                    ${displayText}
+                  </div>
+                </div>
+                <div class="min-w-[44px] min-h-[44px] px-3 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center gap-1 shrink-0">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                  <span>修改</span>
+                </div>
+              </div>
+            `;
+          } else {
+            bodyHtml = `
+              <div class="flex items-center justify-between gap-3">
+                <div>
+                  <div class="text-xs font-bold text-amber-700">目前尚缺支援</div>
+                  <div class="text-sm font-medium text-slate-400 mt-0.5">點擊此卡片登記單位與姓名</div>
+                </div>
+                <div class="min-h-[44px] px-3.5 rounded-xl bg-[#fff500] border border-amber-400 text-slate-900 font-black text-sm flex items-center justify-center gap-1 shadow-2xs shrink-0">
+                  <i data-lucide="plus" class="w-4 h-4"></i>
+                  <span>填寫支援</span>
+                </div>
+              </div>
+            `;
+          }
+
+          card.innerHTML = `
+            <div class="px-4 py-2.5 bg-slate-50/90 border-b border-slate-100 flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-lg yellow-badge text-sm font-black">
+                  ${mStr}月${String(day).padStart(2, '0')}日 (${weekday})
+                </span>
+                ${noteHtml}
+              </div>
+              <span class="text-xs font-bold ${isFilled ? 'text-emerald-600' : 'text-amber-600'}">
+                ${isFilled ? '● 已排定' : '○ 待認領'}
+              </span>
+            </div>
+            <div class="p-4">${bodyHtml}</div>
+          `;
+
+          groupDiv.appendChild(card);
+        });
+
+        container.appendChild(groupDiv);
+      });
+
+      if (totalOpenInMonth === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-2.5">
+            <div class="text-slate-400 flex justify-center"><i data-lucide="calendar-off" class="w-10 h-10"></i></div>
+            <div class="text-base font-black text-slate-700">本月尚未設定開放支援日期</div>
+            <p class="text-xs text-slate-500">請點擊右上角「管理開放日」設定黃底可支援日期</p>
+          </div>
+        `;
+      } else if (renderedCount === 0 && currentFilter === 'empty') {
+        container.innerHTML = `
+          <div class="bg-emerald-50 rounded-2xl border border-emerald-200 p-8 text-center space-y-2">
+            <div class="text-emerald-600 flex justify-center"><i data-lucide="check-circle-2" class="w-10 h-10"></i></div>
+            <div class="text-base font-black text-emerald-900">太棒了！本月所有開放支援日皆已額滿</div>
+            <p class="text-xs text-emerald-700">可切換回「全部可支援日」檢視完整班表</p>
+          </div>
+        `;
+      }
+    }
+
+    // ==================== 互動切換、篩選與管理模式控制 ====================
+    function switchView(view) {
+      currentView = view;
+      const calSec = document.getElementById('calendarViewSection');
+      const listSec = document.getElementById('listViewSection');
+      const tabCal = document.getElementById('tabCalendarBtn');
+      const tabList = document.getElementById('tabListBtn');
+
+      if (view === 'calendar') {
+        calSec.classList.remove('hidden');
+        listSec.classList.add('hidden');
+        tabCal.className = 'min-h-[40px] rounded-lg text-sm font-bold flex items-center justify-center gap-1.5 bg-white text-blue-700 shadow-xs transition cursor-pointer';
+        tabList.className = 'min-h-[40px] rounded-lg text-sm font-bold flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-900 transition cursor-pointer';
+      } else {
+        calSec.classList.add('hidden');
+        listSec.classList.remove('hidden');
+        tabList.className = 'min-h-[40px] rounded-lg text-sm font-bold flex items-center justify-center gap-1.5 bg-white text-blue-700 shadow-xs transition cursor-pointer';
+        tabCal.className = 'min-h-[40px] rounded-lg text-sm font-bold flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-900 transition cursor-pointer';
+      }
+    }
+
+    function setFilter(filter) {
+      currentFilter = filter;
+      const allBtn = document.getElementById('filterAllBtn');
+      const emptyBtn = document.getElementById('filterEmptyBtn');
+
+      if (filter === 'all') {
+        allBtn.className = 'min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-slate-900 text-white transition cursor-pointer';
+        emptyBtn.className = 'min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer';
+      } else {
+        emptyBtn.className = 'min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-slate-900 text-white transition cursor-pointer';
+        allBtn.className = 'min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer';
+      }
+      renderMobileCards();
+      lucide.createIcons();
+    }
+
+    function toggleAdminMode() {
+      isAdminMode = !isAdminMode;
+      const banner = document.getElementById('adminBanner');
+      const btn = document.getElementById('adminToggleBtn');
+      const label = document.getElementById('adminBtnLabel');
+      const wrapper = document.getElementById('calendarTableWrapper');
+      const hint = document.getElementById('calendarHintText');
+
+      if (isAdminMode) {
+        banner.classList.remove('hidden');
+        btn.className = 'min-h-[42px] px-3 py-1.5 rounded-xl text-xs font-extrabold border-2 border-amber-600 bg-amber-500 text-slate-950 flex items-center gap-1.5 shadow-xs transition cursor-pointer';
+        label.textContent = '退出管理';
+        wrapper.classList.add('admin-mode');
+        hint.innerHTML = '<strong>管理模式中：</strong>點擊月曆上<strong>任何一天</strong>即可開啟/關閉黃底開放日或修改休假標註。';
+        // 自動切回全月月曆總覽方便設定所有日期
+        if (currentView !== 'calendar') switchView('calendar');
+      } else {
+        banner.classList.add('hidden');
+        btn.className = 'min-h-[42px] px-3 py-1.5 rounded-xl text-xs font-extrabold border-2 border-slate-300 bg-slate-100 text-slate-700 hover:bg-slate-200 flex items-center gap-1.5 transition cursor-pointer';
+        label.textContent = '管理開放日';
+        wrapper.classList.remove('admin-mode');
+        hint.innerHTML = '僅<strong>黃底日期</strong>可點擊填寫支援人員；如需新增開放日請點右上「管理開放日」。';
+      }
+      lucide.createIcons();
+    }
+
+    function handleCellClick(day) {
+      if (isAdminMode) {
+        openAdminSheet(day);
+        return;
+      }
+
+      const info = yearData[currentMonth][day];
+      if (!info.isOpen) {
+        showToast(`${currentMonth}月${day}日 非黃底開放支援日（欲開放請點右上「管理開放日」）`, 'lock');
+        return;
+      }
+
+      openSupportSheet(day);
+    }
+
+    // 批次設定本月指定星期幾為開放支援日（jsDay: 3=週三, 5=週五）
+    function batchToggleWeekday(targetJsDay) {
+      const daysInMonth = new Date(2027, currentMonth, 0).getDate();
+      const now = Date.now();
+      let changed = 0;
+      for (let d = 1; d <= daysInMonth; d++) {
+        const jsDay = new Date(2027, currentMonth - 1, d).getDay();
+        if (jsDay === targetJsDay && !yearData[currentMonth][d].isOpen) {
+          yearData[currentMonth][d].isOpen = true;
+          yearData[currentMonth][d]._ts = now;
+          changed++;
+        }
+      }
+      saveYearData();
+      renderApp();
+      const dayName = targetJsDay === 3 ? '週三' : '週五';
+      showToast(changed > 0 ? `已將本月 ${changed} 個${dayName}設為開放支援日` : `本月所有${dayName}皆已開放`, 'success');
+    }
+
+    function clearMonthOpenDays() {
+      const daysInMonth = new Date(2027, currentMonth, 0).getDate();
+      const now = Date.now();
+      for (let d = 1; d <= daysInMonth; d++) {
+        yearData[currentMonth][d].isOpen = false;
+        yearData[currentMonth][d]._ts = now;
+      }
+      saveYearData();
+      renderApp();
+      showToast(`已清除 116年${String(currentMonth).padStart(2, '0')}月 所有開放日標記`, 'info');
+    }
+
+    // ==================== 抽屜一：支援人員填寫與快選欄邏輯 ====================
+    function renderQuickSelectChips() {
+      const unitContainer = document.getElementById('quickUnitChips');
+      const nurseContainer = document.getElementById('quickNurseChips');
+      const currentUnit = document.getElementById('unitInput').value.trim();
+      const currentNurse = document.getElementById('nurseInput').value.trim();
+
+      unitContainer.innerHTML = '';
+      quickUnits.forEach((unitName, idx) => {
+        const isSelected = currentUnit === unitName;
+        const isCustom = !DEFAULT_QUICK_UNITS.includes(unitName);
+        const chip = document.createElement('div');
+        chip.className = `inline-flex items-center rounded-xl border text-sm font-bold transition overflow-hidden ${
+          isSelected
+            ? 'bg-slate-900 text-white border-slate-900 shadow-2xs'
+            : 'bg-slate-100 text-[#111827] border-slate-200 hover:bg-slate-200'
+        }`;
+
+        const selectBtn = document.createElement('button');
+        selectBtn.type = 'button';
+        selectBtn.className = 'min-h-[44px] px-3.5 py-2 cursor-pointer active:scale-95';
+        selectBtn.textContent = unitName;
+        selectBtn.onclick = () => selectQuickUnit(unitName);
+        chip.appendChild(selectBtn);
+
+        if (isCustom) {
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.ariaLabel = `刪除 ${unitName}`;
+          delBtn.className = `min-h-[44px] px-2 border-l text-xs cursor-pointer ${
+            isSelected ? 'border-slate-700 text-slate-300 hover:text-white' : 'border-slate-200 text-slate-400 hover:text-red-600'
+          }`;
+          delBtn.innerHTML = '×';
+          delBtn.onclick = (e) => {
+            e.stopPropagation();
+            removeQuickItem('unit', idx);
+          };
+          chip.appendChild(delBtn);
+        }
+
+        unitContainer.appendChild(chip);
+      });
+
+      nurseContainer.innerHTML = '';
+      quickNurses.forEach((nurseName, idx) => {
+        const isSelected = currentNurse === nurseName;
+        const isCustom = !DEFAULT_QUICK_NURSES.includes(nurseName);
+        const chip = document.createElement('div');
+        chip.className = `inline-flex items-center rounded-xl border text-sm font-bold transition overflow-hidden ${
+          isSelected
+            ? 'bg-slate-900 text-white border-slate-900 shadow-2xs'
+            : 'bg-slate-100 text-[#111827] border-slate-200 hover:bg-slate-200'
+        }`;
+
+        const selectBtn = document.createElement('button');
+        selectBtn.type = 'button';
+        selectBtn.className = 'min-h-[44px] px-3.5 py-2 cursor-pointer active:scale-95';
+        selectBtn.textContent = nurseName;
+        selectBtn.onclick = () => selectQuickNurse(nurseName);
+        chip.appendChild(selectBtn);
+
+        if (isCustom) {
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.ariaLabel = `刪除 ${nurseName}`;
+          delBtn.className = `min-h-[44px] px-2 border-l text-xs cursor-pointer ${
+            isSelected ? 'border-slate-700 text-slate-300 hover:text-white' : 'border-slate-200 text-slate-400 hover:text-red-600'
+          }`;
+          delBtn.innerHTML = '×';
+          delBtn.onclick = (e) => {
+            e.stopPropagation();
+            removeQuickItem('nurse', idx);
+          };
+          chip.appendChild(delBtn);
+        }
+
+        nurseContainer.appendChild(chip);
+      });
+    }
+
+    function toggleAddQuickItem(type) {
+      const barId = type === 'unit' ? 'addUnitBar' : 'addNurseBar';
+      const inputId = type === 'unit' ? 'newCustomUnitInput' : 'newCustomNurseInput';
+      const bar = document.getElementById(barId);
+      const input = document.getElementById(inputId);
+
+      if (bar.classList.contains('hidden')) {
+        bar.classList.remove('hidden');
+        input.value = '';
+        input.focus();
+      } else {
+        bar.classList.add('hidden');
+      }
+    }
+
+    function confirmAddQuickItem(type) {
+      const inputId = type === 'unit' ? 'newCustomUnitInput' : 'newCustomNurseInput';
+      const val = document.getElementById(inputId).value.trim();
+      if (!val) return;
+
+      if (type === 'unit') {
+        if (!quickUnits.includes(val)) {
+          quickUnits.push(val);
+          saveQuickLists(val, null);
+        }
+        document.getElementById('unitInput').value = val;
+      } else {
+        if (!quickNurses.includes(val)) {
+          quickNurses.push(val);
+          saveQuickLists(null, val);
+        }
+        document.getElementById('nurseInput').value = val;
+      }
+
+      toggleAddQuickItem(type);
+      renderQuickSelectChips();
+      updateLivePreview();
+      showToast(`已新增並選取「${val}」`, 'success');
+    }
+
+    function removeQuickItem(type, index) {
+      if (type === 'unit') {
+        quickUnits.splice(index, 1);
+      } else {
+        quickNurses.splice(index, 1);
+      }
+      saveQuickLists();
+      renderQuickSelectChips();
+      showToast('已從快選欄移除自訂項目', 'info');
+    }
+
+    function updateLivePreview() {
+      const unit = document.getElementById('unitInput').value.trim();
+      const nurse = document.getElementById('nurseInput').value.trim();
+      const previewEl = document.getElementById('liveEntryPreview');
+
+      if (!unit && !nurse) {
+        previewEl.innerHTML = '<span class="text-xs text-slate-400 font-medium">尚未選擇或輸入</span>';
+      } else {
+        const uHtml = unit ? `<span class="text-xs font-bold">${escapeHTML(unit)}</span>` : '';
+        const nHtml = nurse ? `<span class="text-sm font-black ${unit ? 'mt-0.5' : ''}">${escapeHTML(nurse)}</span>` : '';
+        previewEl.innerHTML = `${uHtml}${nHtml}`;
+      }
+
+      renderQuickSelectChips();
+    }
+
+    function openSupportSheet(day) {
+      const sheet = document.getElementById('supportSheetModal');
+      const info = yearData[currentMonth][day];
+      const mStr = String(currentMonth).padStart(2, '0');
+      const dStr = String(day).padStart(2, '0');
+      const weekday = getWeekdayShort(currentMonth, day);
+      const noteStr = info.note ? `(${info.note})` : '';
+
+      document.getElementById('supportDayInput').value = day;
+      document.getElementById('supportSheetTitle').textContent = `116年${mStr}月${dStr}日 (${weekday}) ${noteStr}`;
+      document.getElementById('formErrorAlert').classList.add('hidden');
+      document.getElementById('addUnitBar').classList.add('hidden');
+      document.getElementById('addNurseBar').classList.add('hidden');
+
+      const unitInput = document.getElementById('unitInput');
+      const nurseInput = document.getElementById('nurseInput');
+      const clearBtn = document.getElementById('clearDayBtn');
+
+      if (info.support && (info.support.unit || info.support.nurse)) {
+        unitInput.value = info.support.unit || '';
+        nurseInput.value = info.support.nurse || '';
+        clearBtn.classList.remove('hidden');
+      } else {
+        unitInput.value = '';
+        nurseInput.value = '';
+        clearBtn.classList.add('hidden');
+      }
+
+      updateLivePreview();
+      lucide.createIcons();
+
+      sheet.classList.remove('sheet-closed');
+      sheet.classList.add('sheet-open');
+    }
+
+    function closeSupportSheet() {
+      const sheet = document.getElementById('supportSheetModal');
+      sheet.classList.remove('sheet-open');
+      sheet.classList.add('sheet-closed');
+      if (document.activeElement) document.activeElement.blur();
+    }
+
+    function selectQuickUnit(unitName) {
+      const unitInput = document.getElementById('unitInput');
+      // 若點擊已選中的單位則切換為取消（方便改為無單位模式）
+      unitInput.value = unitInput.value.trim() === unitName ? '' : unitName;
+      updateLivePreview();
+    }
+
+    function selectQuickNurse(nurseName) {
+      const nurseInput = document.getElementById('nurseInput');
+      nurseInput.value = nurseInput.value.trim() === nurseName ? '' : nurseName;
+      updateLivePreview();
+    }
+
+    function handleSaveSupport(e) {
+      e.preventDefault();
+      const day = parseInt(document.getElementById('supportDayInput').value, 10);
+      const unit = document.getElementById('unitInput').value.trim();
+      const nurse = document.getElementById('nurseInput').value.trim();
+
+      if (!unit && !nurse) {
+        document.getElementById('formErrorAlert').classList.remove('hidden');
+        return;
+      }
+
+      yearData[currentMonth][day].support = { unit, nurse };
+      yearData[currentMonth][day]._ts = Date.now();
+      saveYearData(currentMonth, day);
+      renderApp();
+      closeSupportSheet();
+      const summary = [unit, nurse].filter(Boolean).join(' ');
+      showToast(`已儲存 ${currentMonth}/${day}：${summary}`, 'success');
+    }
+
+    function handleClearSupport() {
+      const day = parseInt(document.getElementById('supportDayInput').value, 10);
+      yearData[currentMonth][day].support = null;
+      yearData[currentMonth][day]._ts = Date.now();
+      saveYearData(currentMonth, day);
+      renderApp();
+      closeSupportSheet();
+      showToast(`已清除 ${currentMonth}/${day} 的支援紀錄`, 'info');
+    }
+
+    // ==================== 抽屜二：管理模式日期設定邏輯 ====================
+    function openAdminSheet(day) {
+      const sheet = document.getElementById('adminSheetModal');
+      const info = yearData[currentMonth][day];
+      const mStr = String(currentMonth).padStart(2, '0');
+      const dStr = String(day).padStart(2, '0');
+      const weekday = getWeekdayShort(currentMonth, day);
+
+      document.getElementById('adminDayInput').value = day;
+      document.getElementById('adminSheetTitle').textContent = `116年${mStr}月${dStr}日 (${weekday})`;
+      document.getElementById('adminIsOpenCheckbox').checked = !!info.isOpen;
+      document.getElementById('adminNoteInput').value = info.note || '';
+      document.getElementById('adminHolidayInput').value = info.holiday || '';
+
+      sheet.classList.remove('sheet-closed');
+      sheet.classList.add('sheet-open');
+    }
+
+    function closeAdminSheet() {
+      const sheet = document.getElementById('adminSheetModal');
+      sheet.classList.remove('sheet-open');
+      sheet.classList.add('sheet-closed');
+      if (document.activeElement) document.activeElement.blur();
+    }
+
+    function setAdminNote(val) {
+      document.getElementById('adminNoteInput').value = val;
+    }
+
+    function handleSaveAdminConfig(e) {
+      e.preventDefault();
+      const day = parseInt(document.getElementById('adminDayInput').value, 10);
+      const isOpen = document.getElementById('adminIsOpenCheckbox').checked;
+      const note = document.getElementById('adminNoteInput').value.trim().replace(/[()（）]/g, '');
+      const holiday = document.getElementById('adminHolidayInput').value.trim();
+
+      yearData[currentMonth][day].isOpen = isOpen;
+      yearData[currentMonth][day].note = note;
+      yearData[currentMonth][day].holiday = holiday;
+      yearData[currentMonth][day]._ts = Date.now();
+
+      saveYearData(currentMonth, day);
+      renderApp();
+      closeAdminSheet();
+      showToast(`已更新 ${currentMonth}/${day} 日期屬性設定`, 'success');
+    }
+
+    // ==================== 複製 LINE 回報與匯出 / 備份功能 ====================
+    function copyLineReport() {
+      const mStr = String(currentMonth).padStart(2, '0');
+      const mObj = yearData[currentMonth];
+      const daysInMonth = new Date(2027, currentMonth, 0).getDate();
+
+      let openCount = 0;
+      let filledCount = 0;
+      const lines = [`【116年${mStr}月 彰秀 影像醫學部護理師休假支援需求表】`];
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const info = mObj[d];
+        if (!info.isOpen) continue;
+        openCount++;
+        const weekday = getWeekdayShort(currentMonth, d);
+        const noteStr = info.note ? `(${info.note})` : '';
+        const dateLabel = `${currentMonth}/${String(d).padStart(2, '0')} (${weekday})${noteStr}`;
+
+        if (info.support && (info.support.unit || info.support.nurse)) {
+          filledCount++;
+          const detail = [info.support.unit, info.support.nurse].filter(Boolean).join(' - ');
+          lines.push(`✅ ${dateLabel}：${detail}`);
+        } else {
+          // LINE 純文字訊息不支援 HTML 色碼，改用醒目紅色視覺符號標示「尚缺支援」
+          lines.push(`🔴 ${dateLabel}：❗【尚缺支援】`);
+        }
+      }
+
+      if (openCount === 0) {
+        lines.push('（本月尚未設定開放支援日期）');
+      } else {
+        const remaining = openCount - filledCount;
+        const remainingText = remaining > 0 ? `🔴 尚缺 ${remaining} 班` : '🎉 已全數額滿';
+        lines.push(`\n本月進度：${filledCount} / ${openCount} 班已排定（${remainingText}）`);
+      }
+
+      const textarea = document.createElement('textarea');
+      textarea.value = lines.join('\n');
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      textarea.setSelectionRange(0, 99999);
+
+      try {
+        document.execCommand('copy');
+        showToast(`已複製 116年${mStr}月 LINE 回報文字！`, 'success');
+      } catch (err) {
+        showToast('複製失敗，請改用匯出 CSV 功能', 'lock');
+      } finally {
+        document.body.removeChild(textarea);
+      }
+    }
+
+    function openExportModal() {
+      const m = document.getElementById('exportModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeExportModal() {
+      const m = document.getElementById('exportModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function exportCSV(scope) {
+      let csv = '\uFEFF'; // UTF-8 BOM
+      csv += '年度,月份,日期,星期,休假/節日備註,是否開放支援,支援單位,支援護理師\n';
+
+      const startM = scope === 'year' ? 1 : currentMonth;
+      const endM = scope === 'year' ? 12 : currentMonth;
+
+      for (let m = startM; m <= endM; m++) {
+        const daysInMonth = new Date(2027, m, 0).getDate();
+        for (let d = 1; d <= daysInMonth; d++) {
+          const info = yearData[m][d];
+          const jsDay = new Date(2027, m - 1, d).getDay();
+          const weekday = FULL_WEEKDAYS[jsDay === 0 ? 6 : jsDay - 1];
+          const noteCombine = [info.note, info.holiday].filter(Boolean).join(' / ');
+          const status = info.isOpen ? '開放支援(黃底)' : '未開放';
+          const unit = info.support ? info.support.unit : '';
+          const nurse = info.support ? info.support.nurse : '';
+
+          csv += `"116年","${String(m).padStart(2, '0')}月","116/${String(m).padStart(2, '0')}/${String(d).padStart(2, '0')}","${weekday}","${noteCombine}","${status}","${unit}","${nurse}"\n`;
+        }
+      }
+
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = scope === 'year'
+        ? '116年度_影像醫學部護理師休假支援需求總表.csv'
+        : `116年${String(currentMonth).padStart(2, '0')}月_影像醫學部護理師休假支援需求表.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      closeExportModal();
+      showToast('已匯出 Excel (CSV) 報表！', 'success');
+    }
+
+    function openToolsModal() {
+      const m = document.getElementById('toolsModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeToolsModal() {
+      const m = document.getElementById('toolsModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    // ==================== HTTPS 多人連線分享 Modal 控制 ====================
+    function buildShareableHttpsUrl(roomId) {
+      const currentHref = window.location.href;
+      const baseStr = currentHref.startsWith('https://')
+        ? currentHref
+        : 'https://u9315014.github.io/support/';
+      const u = new URL(baseStr);
+      u.search = '';
+      u.searchParams.set('room', roomId);
+      if (customFirebaseConfig && customFirebaseConfig.apiKey) {
+        try {
+          const encodedCfg = btoa(encodeURIComponent(JSON.stringify(customFirebaseConfig)));
+          u.searchParams.set('cfg', encodedCfg);
+        } catch (e) {}
+      }
+      return u.toString();
+    }
+
+    function openShareLinkModal() {
+      const modal = document.getElementById('shareLinkModal');
+      const roomInput = document.getElementById('roomCodeInput');
+      const urlInput = document.getElementById('shareUrlInput');
+      const protoLabel = document.getElementById('currentProtocolLabel');
+      const noticeBox = document.getElementById('protocolNoticeBox');
+      const cfgStatusTag = document.getElementById('cloudConfigStatusTag');
+      const cfgTextarea = document.getElementById('customFirebaseConfigInput');
+
+      roomInput.value = currentRoomId;
+      urlInput.value = buildShareableHttpsUrl(currentRoomId);
+
+      const resolved = resolveFirebaseConfig();
+      if (resolved) {
+        cfgStatusTag.textContent = resolved.source === 'env' ? '已連接系統雲端' : '已載入私有雲端';
+        cfgStatusTag.className = 'text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800';
+        if (customFirebaseConfig) {
+          cfgTextarea.value = JSON.stringify(customFirebaseConfig);
+        }
+      } else {
+        cfgStatusTag.textContent = '內建 HTTPS 雲端中';
+        cfgStatusTag.className = 'text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800';
+      }
+
+      if (window.location.protocol === 'https:') {
+        protoLabel.textContent = 'HTTPS 安全加密連線 + 跨裝置實時同步已啟動';
+        noticeBox.className = 'p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-medium leading-relaxed';
+      } else {
+        protoLabel.textContent = '已連接 HTTPS 雲端通道（部署至 HTTPS 網站即可分享網址）';
+        noticeBox.className = 'p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-medium leading-relaxed';
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeShareLinkModal() {
+      const modal = document.getElementById('shareLinkModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function applyRoomCode() {
+      const raw = document.getElementById('roomCodeInput').value.trim();
+      const cleaned = raw.replace(/[^a-zA-Z0-9_-]/g, '');
+      if (!cleaned) {
+        showToast('請輸入有效的英數字群組代碼', 'lock');
+        return;
+      }
+      currentRoomId = cleaned;
+      const newUrl = buildShareableHttpsUrl(currentRoomId);
+      document.getElementById('shareUrlInput').value = newUrl;
+      try {
+        window.history.replaceState({}, '', newUrl);
+      } catch (e) {}
+
+      if (syncMode === 'firebase' && db && currentUser) {
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'changshow-rad-public';
+        subscribeToRoom(appId, currentRoomId);
+      } else {
+        await startBuiltinHttpsSync(currentRoomId);
+      }
+      showToast(`已切換並連線至群組代碼：${currentRoomId}`, 'success');
+    }
+
+    function copyShareUrl() {
+      const urlInput = document.getElementById('shareUrlInput');
+      urlInput.select();
+      urlInput.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        showToast('已複製多人即時連線網址，可直接貼到 LINE 群組！', 'success');
+      } catch (e) {
+        showToast('請長按上方網址手動複製', 'info');
+      }
+    }
+
+    async function saveCustomCloudConfig() {
+      const raw = document.getElementById('customFirebaseConfigInput').value.trim();
+      if (!raw) {
+        showToast('請貼上有效的雲端專案 JSON 設定', 'lock');
+        return;
+      }
+      try {
+        // 允許使用者直接貼上含變數宣告或標準 JSON 的片段，自動擷取 {...} 區塊
+        const jsonMatch = raw.match(/\{[\s\S]*\}/);
+        const parsed = JSON.parse(jsonMatch ? jsonMatch[0] : raw);
+        if (!parsed.apiKey || !parsed.projectId) {
+          showToast('JSON 缺少必要欄位 (apiKey / projectId)', 'lock');
+          return;
+        }
+        customFirebaseConfig = parsed;
+        const shareUrl = buildShareableHttpsUrl(currentRoomId);
+        document.getElementById('shareUrlInput').value = shareUrl;
+        try {
+          window.history.replaceState({}, '', shareUrl);
+        } catch (e) {}
+
+        await initCloudSync();
+        openShareLinkModal();
+        showToast('已套用雲端連線設定！現在可複製網址分享給同仁', 'success');
+      } catch (e) {
+        showToast('格式錯誤：請確認貼上的是有效 JSON 物件', 'lock');
+      }
+    }
+
+    function downloadBackupJSON() {
+      const blob = new Blob([JSON.stringify(yearData, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = '116年度_影像醫學部支援表備份.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      closeToolsModal();
+      showToast('已下載整年度設定備份檔', 'success');
+    }
+
+    function restoreBackupJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed && parsed[1] && parsed[12]) {
+            yearData = parsed;
+            saveYearData();
+            renderApp();
+            closeToolsModal();
+            showToast('已成功從備份檔還原整年度資料！', 'success');
+          } else {
+            showToast('備份檔格式不正確', 'lock');
+          }
+        } catch (err) {
+          showToast('讀取備份檔失敗', 'lock');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function confirmResetAll() {
+      yearData = createInitialYearData();
+      const now = Date.now();
+      for (let m = 1; m <= 12; m++) {
+        const daysInMonth = new Date(2027, m, 0).getDate();
+        for (let d = 1; d <= daysInMonth; d++) {
+          yearData[m][d]._ts = now;
+        }
+      }
+      quickUnits = [...DEFAULT_QUICK_UNITS];
+      quickNurses = [...DEFAULT_QUICK_NURSES];
+      saveYearData();
+      saveQuickLists();
+      renderApp();
+      closeToolsModal();
+      showToast('已重設為 116 年度初始預設資料', 'info');
+    }
+
+    // Toast 提示系統
+    let toastTimer = null;
+    function showToast(message, type = 'success') {
+      const toast = document.getElementById('toastBanner');
+      const iconEl = document.getElementById('toastIcon');
+      const textEl = document.getElementById('toastText');
+
+      if (type === 'lock') {
+        iconEl.innerHTML = '<i data-lucide="lock" class="w-4 h-4 text-amber-400"></i>';
+      } else if (type === 'info') {
+        iconEl.innerHTML = '<i data-lucide="info" class="w-4 h-4 text-sky-400"></i>';
+      } else {
+        iconEl.innerHTML = '<i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>';
+      }
+
+      textEl.textContent = message;
+      lucide.createIcons();
+
+      toast.classList.remove('opacity-0', '-translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', '-translate-y-2');
+      }, 2600);
+    }
+
+    function escapeHTML(str) {
+      if (!str) return '';
+      return str.replace(/[&<>"']/g, m => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;'
+      }[m]));
+    }
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        closeSupportSheet();
+        closeAdminSheet();
+        closeExportModal();
+        closeToolsModal();
+        closeShareLinkModal();
+      }
+    });
+
+    // 將 HTML 內聯事件（onclick / onsubmit / oninput）所需的函式掛載至全域 window
+    Object.assign(window, {
+      manualForceSync,
+      toggleAdminMode,
+      openToolsModal,
+      closeToolsModal,
+      openShareLinkModal,
+      closeShareLinkModal,
+      applyRoomCode,
+      copyShareUrl,
+      saveCustomCloudConfig,
+      changeMonth,
+      selectMonth,
+      switchView,
+      batchToggleWeekday,
+      clearMonthOpenDays,
+      setFilter,
+      copyLineReport,
+      openExportModal,
+      closeExportModal,
+      exportCSV,
+      closeSupportSheet,
+      handleSaveSupport,
+      toggleAddQuickItem,
+      confirmAddQuickItem,
+      updateLivePreview,
+      handleClearSupport,
+      closeAdminSheet,
+      handleSaveAdminConfig,
+      setAdminNote,
+      downloadBackupJSON,
+      restoreBackupJSON,
+      confirmResetAll
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderApp();
+      initCloudSync();
+    });
+  </script>
+</body>
+</html>
